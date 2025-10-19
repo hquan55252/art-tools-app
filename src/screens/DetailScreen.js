@@ -23,6 +23,12 @@ export default function DetailScreen({ route, navigation }) {
   const { addToFavorites, removeFromFavorites, isFavorite } = useFavorites();
   const liked = artTool ? isFavorite(artTool.id) : false;
 
+  // Tính giá sau khi giảm
+  const discountedPrice =
+    artTool && artTool.limitedTimeDeal > 0
+      ? (artTool.price * (1 - artTool.limitedTimeDeal)).toFixed(2)
+      : artTool?.price;
+
   useEffect(() => {
     // If only id was provided, fetch item list and find the item
     if (!artTool && id) {
@@ -122,11 +128,24 @@ export default function DetailScreen({ route, navigation }) {
 
         {/* Price Section */}
         <View style={localStyles.priceSection}>
-          <Text style={localStyles.price}>${artTool.price}</Text>
-          {artTool.limitedTimeDeal > 0 && (
-            <View style={localStyles.saveBadge}>
-              <Text style={localStyles.saveText}>Limited Offer</Text>
-            </View>
+          {artTool.limitedTimeDeal > 0 ? (
+            <>
+              <Text
+                style={[
+                  localStyles.price,
+                  {
+                    fontSize: 18,
+                    opacity: 0.5,
+                    textDecorationLine: "line-through",
+                  },
+                ]}
+              >
+                ${artTool.price}
+              </Text>
+              <Text style={localStyles.price}>${discountedPrice}</Text>
+            </>
+          ) : (
+            <Text style={localStyles.price}>${artTool.price}</Text>
           )}
         </View>
 
@@ -141,41 +160,6 @@ export default function DetailScreen({ route, navigation }) {
       {/* Feedbacks Section */}
       <View style={{ paddingHorizontal: 12, marginTop: 8 }}>
         <FeedbackSection feedbacks={artTool.feedbacks || []} />
-      </View>
-
-      {/* Action Buttons */}
-      <View style={localStyles.actionSection}>
-        <Pressable
-          style={localStyles.primaryButton}
-          onPress={() =>
-            Alert.alert("Thông Báo", "Chức năng giỏ hàng sẽ sớm được cập nhật")
-          }
-        >
-          <MaterialIcons name="shopping-cart" size={20} color="#fff" />
-          <Text style={localStyles.primaryButtonText}>Thêm Vào Giỏ</Text>
-        </Pressable>
-
-        <Pressable
-          style={[
-            localStyles.favoriteActionButton,
-            liked && localStyles.favoriteActionButtonActive,
-          ]}
-          onPress={toggleFavorite}
-        >
-          <MaterialIcons
-            name={liked ? "favorite" : "favorite-outline"}
-            size={20}
-            color={liked ? "#ff4444" : "#666"}
-          />
-          <Text
-            style={[
-              localStyles.favoriteActionText,
-              liked && localStyles.favoriteActionTextActive,
-            ]}
-          >
-            {liked ? "Đã Yêu Thích" : "Yêu Thích"}
-          </Text>
-        </Pressable>
       </View>
     </ScrollView>
   );

@@ -4,7 +4,7 @@ import { MaterialIcons } from "@expo/vector-icons";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { useFavorites } from "../context/FavoritesContext";
 import Toast from "react-native-toast-message";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useMemo } from "react";
 
 export default function ProductCard({
   item,
@@ -21,6 +21,14 @@ export default function ProductCard({
   const liked = isFavorite(item.id);
   const displayLiked = liked || isFlash;
   const dealPct = Math.round((item?.limitedTimeDeal || 0) * 100);
+
+  // Tính giá sau khi giảm
+  const discountedPrice = useMemo(() => {
+    if (dealPct > 0) {
+      return (item.price * (1 - item.limitedTimeDeal)).toFixed(2);
+    }
+    return item.price;
+  }, [item.price, item.limitedTimeDeal, dealPct]);
 
   useEffect(() => {
     return () => {
@@ -124,9 +132,36 @@ export default function ProductCard({
         <View
           style={{ flexDirection: "row", alignItems: "center", marginTop: 6 }}
         >
-          <Text style={{ opacity: 0.7, marginTop: 4, fontSize: 16 }}>
-            ${item.price}
-          </Text>
+          {dealPct > 0 ? (
+            <>
+              <Text
+                style={{
+                  opacity: 0.5,
+                  marginTop: 4,
+                  fontSize: 14,
+                  textDecorationLine: "line-through",
+                  marginRight: 8,
+                }}
+              >
+                ${item.price}
+              </Text>
+              <Text
+                style={{
+                  opacity: 1,
+                  marginTop: 4,
+                  fontSize: 16,
+                  fontWeight: "700",
+                  color: "#007AFF",
+                }}
+              >
+                ${discountedPrice}
+              </Text>
+            </>
+          ) : (
+            <Text style={{ opacity: 0.7, marginTop: 4, fontSize: 16 }}>
+              ${item.price}
+            </Text>
+          )}
         </View>
       </View>
       {dealPct > 0 && (

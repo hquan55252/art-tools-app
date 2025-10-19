@@ -1,4 +1,4 @@
-import React, { useMemo } from "react";
+import React, { useMemo, useState } from "react";
 import {
   View,
   Text,
@@ -70,6 +70,8 @@ function FeedbackItem({ feedback }) {
  * Component chính hiển thị tất cả feedbacks
  */
 export default function FeedbackSection({ feedbacks = [] }) {
+  const [selectedRating, setSelectedRating] = useState(null); // null = tất cả
+
   const groupedByRating = useMemo(() => {
     const groups = {
       5: [],
@@ -88,6 +90,14 @@ export default function FeedbackSection({ feedbacks = [] }) {
 
     return groups;
   }, [feedbacks]);
+
+  // Filter feedbacks dựa trên selectedRating
+  const filteredFeedbacks = useMemo(() => {
+    if (selectedRating === null) {
+      return feedbacks;
+    }
+    return feedbacks.filter((fb) => Math.round(fb.rating) === selectedRating);
+  }, [feedbacks, selectedRating]);
 
   // Tính toán thống kê
   const stats = useMemo(() => {
@@ -123,7 +133,7 @@ export default function FeedbackSection({ feedbacks = [] }) {
       <View style={localStyles.summaryCard}>
         <View style={localStyles.avgRatingBox}>
           <Text style={localStyles.avgNumber}>{stats.avg}</Text>
-          <StarRating rating={Math.round(stats.avg)} size={18} />
+          <StarRating rating={stats.avg} size={18} />
           <Text style={localStyles.totalReviews}>{stats.count} đánh giá</Text>
         </View>
 
@@ -140,14 +150,75 @@ export default function FeedbackSection({ feedbacks = [] }) {
         </View>
       </View>
 
-      {/* Feedbacks List - Grouped by Rating (5 to 1) */}
+      {/* Filter Buttons */}
+      <View style={localStyles.filterContainer}>
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={localStyles.filterScroll}
+        >
+          <Pressable
+            style={[
+              localStyles.filterButton,
+              selectedRating === null && localStyles.filterButtonActive,
+            ]}
+            onPress={() => setSelectedRating(null)}
+          >
+            <Text
+              style={[
+                localStyles.filterButtonText,
+                selectedRating === null && localStyles.filterButtonTextActive,
+              ]}
+            >
+              Tất cả
+            </Text>
+          </Pressable>
+
+          {[5, 4, 3, 2, 1].map((rating) => {
+            const count = stats.distribution[rating].length;
+            return (
+              <Pressable
+                key={rating}
+                style={[
+                  localStyles.filterButton,
+                  selectedRating === rating && localStyles.filterButtonActive,
+                ]}
+                onPress={() => setSelectedRating(rating)}
+              >
+                <MaterialIcons name="star" size={14} color="#FFB800" />
+                <Text
+                  style={[
+                    localStyles.filterButtonText,
+                    selectedRating === rating &&
+                      localStyles.filterButtonTextActive,
+                  ]}
+                >
+                  {rating} ({count})
+                </Text>
+              </Pressable>
+            );
+          })}
+        </ScrollView>
+      </View>
+
+      {/* Feedbacks List */}
       <FlatList
         scrollEnabled={false}
-        data={feedbacks}
+        data={filteredFeedbacks}
         keyExtractor={(item, index) => `${item.id}-${index}`}
         renderItem={({ item }) => <FeedbackItem feedback={item} />}
         ListHeaderComponent={
-          <Text style={localStyles.feedbacksLabel}>Tất cả bình luận:</Text>
+          <Text style={localStyles.feedbacksLabel}>
+            {filteredFeedbacks.length} bình luận
+          </Text>
+        }
+        ListEmptyComponent={
+          <View style={localStyles.emptyFilterState}>
+            <MaterialIcons name="filter-list" size={32} color="#ccc" />
+            <Text style={localStyles.emptyFilterText}>
+              Không có bình luận nào với filter này
+            </Text>
+          </View>
         }
         contentContainerStyle={{ paddingBottom: 12 }}
       />
@@ -222,6 +293,40 @@ const localStyles = StyleSheet.create({
   distributionBox: {
     gap: 8,
   },
+
+  // Filter Styles
+  filterContainer: {
+    marginBottom: 16,
+  },
+  filterScroll: {
+    gap: 8,
+    paddingVertical: 4,
+  },
+  filterButton: {
+    borderWidth: 1,
+    borderColor: "#ddd",
+    borderRadius: 20,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    backgroundColor: "#f5f5f5",
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+  },
+  filterButtonActive: {
+    borderColor: "#FFB800",
+    backgroundColor: "#FFF3E0",
+  },
+  filterButtonText: {
+    fontSize: 12,
+    fontWeight: "500",
+    color: "#666",
+  },
+  filterButtonTextActive: {
+    color: "#F07818",
+    fontWeight: "600",
+  },
+
   ratingBarContainer: {
     flexDirection: "row",
     alignItems: "center",
@@ -256,6 +361,15 @@ const localStyles = StyleSheet.create({
     color: "#111",
     marginTop: 8,
     marginBottom: 12,
+  },
+  emptyFilterState: {
+    alignItems: "center",
+    paddingVertical: 24,
+  },
+  emptyFilterText: {
+    fontSize: 14,
+    color: "#999",
+    marginTop: 8,
   },
   feedbackItem: {
     borderRadius: 8,
