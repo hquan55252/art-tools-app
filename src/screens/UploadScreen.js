@@ -75,7 +75,8 @@ export default function UploadScreen() {
   // Chọn ảnh từ thư viện
   const handlePickImage = async () => {
     try {
-      const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
+      const { status } =
+        await ImagePicker.requestMediaLibraryPermissionsAsync();
       if (status !== "granted") {
         Alert.alert("Lỗi", "Cần cấp quyền truy cập thư viện ảnh");
         return;
@@ -91,11 +92,11 @@ export default function UploadScreen() {
 
       if (!result.canceled && result.assets && result.assets.length > 0) {
         let imageUri = result.assets[0].uri;
-        
+
         console.log("Raw image URI from gallery:", imageUri);
         console.log("Image width:", result.assets[0].width);
         console.log("Image height:", result.assets[0].height);
-        
+
         // React Native Image component chỉ cần URI như vậy
         // Không cần thêm file:// prefix
         setSelectedImage(imageUri);
@@ -103,7 +104,7 @@ export default function UploadScreen() {
     } catch (error) {
       console.error("Error picking image:", error);
       Alert.alert(
-        "Lỗi", 
+        "Lỗi",
         "Không thể chọn ảnh từ thư viện: " + (error.message || "Unknown error")
       );
     }
@@ -140,7 +141,10 @@ export default function UploadScreen() {
 
     try {
       const imageUri = selectedImage;
-      console.log(`\n📤 [Attempt ${retryCount + 1}] Uploading image from URI:`, imageUri);
+      console.log(
+        `\n📤 [Attempt ${retryCount + 1}] Uploading image from URI:`,
+        imageUri
+      );
 
       // Tạo FormData
       const uploadData = new FormData();
@@ -149,7 +153,9 @@ export default function UploadScreen() {
       uploadData.append("price", parseFloat(formData.price));
       uploadData.append(
         "limitedTimeDeal",
-        formData.limitedTimeDeal ? parseFloat(formData.limitedTimeDeal) / 100 : 0
+        formData.limitedTimeDeal
+          ? parseFloat(formData.limitedTimeDeal) / 100
+          : 0
       );
       uploadData.append("description", formData.description.trim());
 
@@ -183,9 +189,9 @@ export default function UploadScreen() {
 
       const response = await uploadArtTool(uploadData);
       console.log("✅ Upload success:", response);
-      
+
       Alert.alert("Thành công", "Sản phẩm đã được upload thành công");
-      
+
       // Reset form
       setFormData({
         artName: "",
@@ -206,7 +212,8 @@ export default function UploadScreen() {
       });
 
       // Xử lý các loại lỗi khác nhau
-      const isNetworkError = error?.message === "Network Error" || error?.code === "ENOTFOUND";
+      const isNetworkError =
+        error?.message === "Network Error" || error?.code === "ENOTFOUND";
       const isTimeoutError = error?.code === "ECONNABORTED";
       const canRetry = retryCount < 2 && (isNetworkError || isTimeoutError);
 
@@ -216,7 +223,9 @@ export default function UploadScreen() {
       } else if (isTimeoutError) {
         errorMessage = `⏱️ Timeout: Server không phản hồi kịp thời`;
       } else if (error?.response?.status) {
-        errorMessage = `Lỗi server ${error.response.status}: ${error.response.data?.message || error.message}`;
+        errorMessage = `Lỗi server ${error.response.status}: ${
+          error.response.data?.message || error.message
+        }`;
       } else {
         errorMessage = error?.message || "Không thể upload sản phẩm";
       }
@@ -250,10 +259,7 @@ export default function UploadScreen() {
   // Hiển thị camera
   if (isCameraOpen) {
     return (
-      <CameraView
-        ref={cameraRef}
-        style={styles.camera}
-      >
+      <CameraView ref={cameraRef} style={styles.camera}>
         <View style={styles.cameraButtonContainer}>
           <TouchableOpacity
             style={styles.cameraCancelButton}
@@ -281,8 +287,8 @@ export default function UploadScreen() {
         {/* Ảnh Preview */}
         {selectedImage ? (
           <View style={styles.imageContainer}>
-            <Image 
-              source={{ uri: selectedImage }} 
+            <Image
+              source={{ uri: selectedImage }}
               style={styles.image}
               onError={(error) => {
                 console.error("Image loading error:", error);
@@ -350,9 +356,7 @@ export default function UploadScreen() {
               placeholder="Nhập thương hiệu"
               placeholderTextColor="#999"
               value={formData.brand}
-              onChangeText={(text) =>
-                setFormData({ ...formData, brand: text })
-              }
+              onChangeText={(text) => setFormData({ ...formData, brand: text })}
             />
           </View>
 
@@ -365,9 +369,7 @@ export default function UploadScreen() {
               placeholderTextColor="#999"
               keyboardType="decimal-pad"
               value={formData.price}
-              onChangeText={(text) =>
-                setFormData({ ...formData, price: text })
-              }
+              onChangeText={(text) => setFormData({ ...formData, price: text })}
             />
           </View>
 
@@ -405,7 +407,10 @@ export default function UploadScreen() {
 
         {/* Nút Upload */}
         <TouchableOpacity
-          style={[styles.uploadButton, isUploading && styles.uploadButtonDisabled]}
+          style={[
+            styles.uploadButton,
+            isUploading && styles.uploadButtonDisabled,
+          ]}
           onPress={handleUpload}
           disabled={isUploading}
         >
