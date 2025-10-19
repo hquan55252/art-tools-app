@@ -6,6 +6,7 @@ import { MaterialIcons } from "@expo/vector-icons";
 import HomeScreen from "../screens/HomeScreen";
 import DetailScreen from "../screens/DetailScreen";
 import FavoritesScreen from "../screens/FavoritesScreen";
+import UploadScreen from "../screens/UploadScreen";
 
 // --- Create navigators ---
 const Tab = createBottomTabNavigator();
@@ -47,6 +48,19 @@ function FavoritesStack() {
   );
 }
 
+// --- Upload stack ---
+function UploadStack() {
+  return (
+    <Stack.Navigator>
+      <Stack.Screen
+        name="UploadMain"
+        component={UploadScreen}
+        options={{ title: "Upload Sản Phẩm" }}
+      />
+    </Stack.Navigator>
+  );
+}
+
 // --- Root tab navigator ---
 export default function RootNavigator() {
   return (
@@ -75,6 +89,18 @@ export default function RootNavigator() {
           title: "Favorites",
           tabBarIcon: ({ color, size }) => (
             <MaterialIcons name="favorite" size={size} color={color} />
+          ),
+        }}
+      />
+
+      <Tab.Screen
+        name="Upload"
+        component={UploadStack}
+        options={{
+          headerShown: false,
+          title: "Upload",
+          tabBarIcon: ({ color, size }) => (
+            <MaterialIcons name="cloud-upload" size={size} color={color} />
           ),
         }}
       />
