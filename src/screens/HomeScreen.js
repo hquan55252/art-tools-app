@@ -1,25 +1,51 @@
 import { useEffect, useMemo, useState } from "react";
+import { useFocusEffect } from "@react-navigation/native";
+import { useCallback } from "react";
 import { getArtTools } from "../api/api";
 import ProductCard from "../components/ProductCard";
 import ChipBar from "../components/ChipBar";
+import { useDebounce } from "../hooks/useDebounce";
 import {
   ActivityIndicator,
+  Alert,
   FlatList,
   StyleSheet,
   Text,
   View,
+  TextInput,
 } from "react-native";
+import { MaterialIcons } from "@expo/vector-icons";
 
 export default function HomeScreen({ navigation }) {
   const [data, setData] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [brand, setBrand] = useState("All");
+  const [searchText, setSearchText] = useState("");
+
+  // Debounce search text - chỉ update sau 300ms không gõ
+  const debouncedSearchText = useDebounce(searchText, 300);
 
   const filtered = useMemo(() => {
-    if (brand === "All") return data;
-    const cur = brand.toLowerCase();
-    return data.filter((item) => item?.brand?.trim()?.toLowerCase() === cur);
-  }, [data, brand]);
+    let result = data;
+
+    // Lọc theo brand
+    if (brand !== "All") {
+      const cur = brand.toLowerCase();
+      result = result.filter(
+        (item) => item?.brand?.trim()?.toLowerCase() === cur
+      );
+    }
+
+    // Lọc theo search text (debouncedSearchText)
+    if (debouncedSearchText.trim()) {
+      const searchLower = debouncedSearchText.trim().toLowerCase();
+      result = result.filter((item) =>
+        item?.artName?.toLowerCase().includes(searchLower)
+      );
+    }
+
+    return result;
+  }, [data, brand, debouncedSearchText]);
 
   const load = async () => {
     setIsLoading(true);
@@ -37,8 +63,13 @@ export default function HomeScreen({ navigation }) {
     load();
   }, []);
 
-  // BRANDS động từ dữ liệu API
-  // gom brand duy nhất từ data, chuẩn hoá chữ, sắp xếp, rồi thêm "All" ở đầu
+  // Force re-render khi quay lại HomeTab để hiển thị icon tim cập nhật
+  useFocusEffect(
+    useCallback(() => {
+      // Component re-render tự động, ProductCard sẽ check isFavorite() lại
+    }, [])
+  );
+
   const derivedBrands = useMemo(() => {
     // 1) lấy brand, loại null/rỗng, chuẩn hoá thường
     const lower = data
@@ -83,11 +114,38 @@ export default function HomeScreen({ navigation }) {
           data={filtered}
           keyExtractor={(item) => String(item.id)}
           ListHeaderComponent={
-            <ChipBar
-              brands={derivedBrands}
-              selected={brand}
-              onSelect={setBrand}
-            />
+            <>
+              {/* Search Bar */}
+              <View style={styles.searchContainer}>
+                <MaterialIcons
+                  name="search"
+                  size={20}
+                  color="#999"
+                  style={{ marginRight: 8 }}
+                />
+                <TextInput
+                  style={styles.searchInput}
+                  placeholder="Tìm kiếm sản phẩm..."
+                  placeholderTextColor="#999"
+                  value={searchText}
+                  onChangeText={setSearchText}
+                />
+                {searchText.length > 0 && (
+                  <MaterialIcons
+                    name="clear"
+                    size={20}
+                    color="#999"
+                    onPress={() => setSearchText("")}
+                  />
+                )}
+              </View>
+              {/* Brand Filter Chips */}
+              <ChipBar
+                brands={derivedBrands}
+                selected={brand}
+                onSelect={setBrand}
+              />
+            </>
           }
           renderItem={({ item }) => (
             <ProductCard
@@ -109,5 +167,23 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     paddingTop: 12,
+  },
+  searchContainer: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    backgroundColor: "#fff",
+    borderRadius: 8,
+    borderColor: "#ddd",
+    borderWidth: 1,
+    marginHorizontal: 12,
+    marginBottom: 8,
+  },
+  searchInput: {
+    flex: 1,
+    fontSize: 14,
+    color: "#333",
+    paddingVertical: 4,
   },
 });

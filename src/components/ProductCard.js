@@ -1,16 +1,35 @@
 import { View, StyleSheet, Pressable, Image, Text } from "react-native";
 import RibbonLT from "./Ribbon";
 import { MaterialIcons } from "@expo/vector-icons";
+import Ionicons from "@expo/vector-icons/Ionicons";
 import { useFavorites } from "../context/FavoritesContext";
 import Toast from "react-native-toast-message";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
-export default function ProductCard({ item, onPress }) {
-  const { addToFavorites, isFavorite } = useFavorites();
+export default function ProductCard({
+  item,
+  onPress,
+  onLongPress,
+  selected,
+  selectionMode, // NEW: truyền từ FavoritesScreen
+  onSelect,
+}) {
+  const { addToFavorites, isFavorite, removeFromFavorites } = useFavorites();
   const [isFlash, setIsFlash] = useState(false);
+  const timerRef = useRef(null);
 
   const liked = isFavorite(item.id);
+  const displayLiked = liked || isFlash;
   const dealPct = Math.round((item?.limitedTimeDeal || 0) * 100);
+
+  useEffect(() => {
+    return () => {
+      if (timerRef.current) {
+        clearTimeout(timerRef.current);
+        timerRef.current = null;
+      }
+    };
+  }, []);
 
   const handleToggleFavorite = (e) => {
     e.stopPropagation();
@@ -22,40 +41,75 @@ export default function ProductCard({ item, onPress }) {
         text1: "Đã thêm vào danh sách yêu thích",
       });
       setIsFlash(true);
+      if (timerRef.current) {
+        clearTimeout(timerRef.current);
+      }
+      timerRef.current = setTimeout(() => {
+        setIsFlash(false);
+        if (timerRef.current) {
+          clearTimeout(timerRef.current);
+          timerRef.current = null;
+        }
+      }, 1500);
     } else {
+      removeFromFavorites(item.id);
       Toast.show({
         type: "info",
-        text1: "Sản phẩm này đã có trong danh sách yêu thích",
+        text1: "Đã xóa khỏi danh sách yêu thích",
       });
-      return;
     }
   };
 
-  useEffect(() => {
-    if (isFlash) {
-      const timer = setTimeout(() => {
-        setIsFlash(false);
-      }, 1500);
-      return () => clearTimeout(timer);
+  // handle card press: nếu đang ở selectionMode -> toggle select, ngược lại gọi onPress
+  const handleCardPress = () => {
+    if (selectionMode) {
+      onSelect?.(item.id);
+    } else {
+      onPress?.();
     }
-  }, [isFlash]);
+  };
 
   return (
-    <Pressable onPress={onPress} style={styles.container}>
+    <Pressable
+      onPress={handleCardPress}
+      onLongPress={onLongPress}
+      style={styles.container}
+    >
+      {/* checkbox khi ở chế độ chọn */}
+      {selectionMode && (
+        <Pressable
+          onPress={() => onSelect?.(item.id)}
+          style={styles.checkboxContainer}
+        >
+          <MaterialIcons
+            name={selected ? "check-box" : "check-box-outline-blank"}
+            size={24}
+            color={selected ? "#2a9d8f" : "#666"}
+          />
+        </Pressable>
+      )}
+
+      {/* selection overlay (giữ cho backward compat nếu cần) */}
+      {!selectionMode && selected && (
+        <View style={styles.selectOverlay}>
+          <MaterialIcons name="check-circle" size={24} color="#2a9d8f" />
+        </View>
+      )}
+
       <Pressable
         onPress={handleToggleFavorite}
         style={{
           position: "absolute",
-          top: 10,
-          right: 10,
+          top: 6,
+          right: 6,
           zIndex: 10,
           padding: 4,
         }}
       >
-        <MaterialIcons
-          name={isFlash ? "favorite" : "favorite-border"}
-          size={24}
-          color={isFlash ? "red" : "#666"}
+        <Ionicons
+          name={displayLiked ? "heart-circle" : "heart-circle"}
+          size={28}
+          color={displayLiked ? "red" : "#666"}
         />
       </Pressable>
       <Image
@@ -63,7 +117,7 @@ export default function ProductCard({ item, onPress }) {
         style={{ width: 100, height: 100, borderRadius: 8 }}
         resizeMode="cover"
       />
-      <View style={{ marginLeft: 12, flex: 1 }}>
+      <View style={{ marginLeft: selectionMode ? 44 : 12, flex: 1 }}>
         <Text style={{ fontSize: 16, fontWeight: "600", color: "#111" }}>
           {item.artName}
         </Text>
@@ -78,9 +132,9 @@ export default function ProductCard({ item, onPress }) {
       {dealPct > 0 && (
         <RibbonLT
           label={`-${dealPct}%`}
-          color="#F07818" // màu chính như CSS
-          bg="#fff" // màu nền card (quan trọng cho notch)
-          offsetX={-70} // tinh chỉnh cho khớp card của bạn
+          color="#F07818"
+          bg="#fff"
+          offsetX={-70}
           offsetY={14}
           width={180}
           height={30}
@@ -102,5 +156,20 @@ const styles = StyleSheet.create({
     alignItems: "center",
     position: "relative",
     overflow: "hidden",
+  },
+  selectOverlay: {
+    position: "absolute",
+    left: 8,
+    top: 8,
+    zIndex: 20,
+    backgroundColor: "rgba(255,255,255,0.9)",
+    borderRadius: 12,
+    padding: 2,
+  },
+  checkboxContainer: {
+    position: "absolute",
+    left: 10,
+    top: 12,
+    zIndex: 25,
   },
 });

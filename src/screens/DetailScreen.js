@@ -12,12 +12,16 @@ import {
 } from "react-native";
 import { MaterialIcons } from "@expo/vector-icons";
 import { getArtTools } from "../api/api";
+import { useFavorites } from "../context/FavoritesContext";
+import Toast from "react-native-toast-message";
+import FeedbackSection from "../components/FeedbackSection";
 
 export default function DetailScreen({ route, navigation }) {
   const { artTool: initialArtTool, id } = route.params || {};
   const [artTool, setArtTool] = useState(initialArtTool || null);
   const [loading, setLoading] = useState(!initialArtTool && !!id);
-  const [isFavorite, setIsFavorite] = useState(false);
+  const { addToFavorites, removeFromFavorites, isFavorite } = useFavorites();
+  const liked = artTool ? isFavorite(artTool.id) : false;
 
   useEffect(() => {
     // If only id was provided, fetch item list and find the item
@@ -42,14 +46,20 @@ export default function DetailScreen({ route, navigation }) {
   }, [id, artTool]);
 
   const toggleFavorite = () => {
-    setIsFavorite((v) => {
-      const next = !v;
-      Alert.alert(
-        "Info",
-        next ? "Added to favorites" : "Removed from favorites"
-      );
-      return next;
-    });
+    if (!artTool) return;
+    if (liked) {
+      removeFromFavorites(artTool.id);
+      Toast.show({
+        type: "info",
+        text1: "Đã xóa khỏi danh sách yêu thích",
+      });
+    } else {
+      addToFavorites(artTool);
+      Toast.show({
+        type: "success",
+        text1: "Đã thêm vào danh sách yêu thích",
+      });
+    }
   };
 
   if (loading) {
@@ -70,55 +80,100 @@ export default function DetailScreen({ route, navigation }) {
   }
 
   return (
-    <ScrollView contentContainerStyle={localStyles.container}>
-      <View style={localStyles.card}>
+    <ScrollView
+      contentContainerStyle={localStyles.container}
+      showsVerticalScrollIndicator={false}
+    >
+      {/* Image Section */}
+      <View style={localStyles.imageWrapper}>
         <Image source={{ uri: artTool.image }} style={localStyles.image} />
 
+        {/* Favorite Button */}
         <TouchableOpacity
           style={localStyles.favoriteButton}
           onPress={toggleFavorite}
         >
           <MaterialIcons
-            name={isFavorite ? "favorite" : "favorite-border"}
-            size={24}
-            color={isFavorite ? "#ff4444" : "#666"}
+            name={liked ? "favorite" : "favorite-border"}
+            size={28}
+            color={liked ? "#ff4444" : "#fff"}
           />
         </TouchableOpacity>
 
-        <View style={localStyles.info}>
-          <Text style={localStyles.title}>{artTool.artName}</Text>
-          <Text style={localStyles.price}>${artTool.price}</Text>
-          {artTool.brand ? (
-            <Text style={localStyles.brand}>{artTool.brand}</Text>
-          ) : null}
-          {artTool.limitedTimeDeal > 0 ? (
-            <View style={localStyles.dealBadge}>
-              <Text style={localStyles.dealText}>
-                {Math.round(artTool.limitedTimeDeal * 100)}% OFF
-              </Text>
-            </View>
-          ) : null}
-        </View>
+        {/* Limited Time Deal Badge */}
+        {artTool.limitedTimeDeal > 0 && (
+          <View style={localStyles.discountBadge}>
+            <Text style={localStyles.discountText}>
+              -{Math.round(artTool.limitedTimeDeal * 100)}%
+            </Text>
+          </View>
+        )}
       </View>
 
-      <View style={[localStyles.card, { marginTop: 12 }]}>
-        <Text style={localStyles.sectionTitle}>Description</Text>
+      {/* Product Info Card */}
+      <View style={localStyles.infoCard}>
+        {/* Title & Brand */}
+        <View style={{ marginBottom: 12 }}>
+          <Text style={localStyles.title}>{artTool.artName}</Text>
+          {artTool.brand && (
+            <Text style={localStyles.brand}>{artTool.brand}</Text>
+          )}
+        </View>
+
+        {/* Price Section */}
+        <View style={localStyles.priceSection}>
+          <Text style={localStyles.price}>${artTool.price}</Text>
+          {artTool.limitedTimeDeal > 0 && (
+            <View style={localStyles.saveBadge}>
+              <Text style={localStyles.saveText}>Limited Offer</Text>
+            </View>
+          )}
+        </View>
+
+        {/* Divider */}
+        <View style={localStyles.divider} />
+
+        {/* Description */}
+        <Text style={localStyles.sectionTitle}>Mô Tả</Text>
         <Text style={localStyles.description}>{artTool.description}</Text>
       </View>
 
-      <View style={{ padding: 16 }}>
+      {/* Feedbacks Section */}
+      <View style={{ paddingHorizontal: 12, marginTop: 8 }}>
+        <FeedbackSection feedbacks={artTool.feedbacks || []} />
+      </View>
+
+      {/* Action Buttons */}
+      <View style={localStyles.actionSection}>
         <Pressable
           style={localStyles.primaryButton}
           onPress={() =>
-            Alert.alert("Info", "Add to cart functionality would go here")
+            Alert.alert("Thông Báo", "Chức năng giỏ hàng sẽ sớm được cập nhật")
           }
         >
-          <Text style={localStyles.primaryButtonText}>Add to Cart</Text>
+          <MaterialIcons name="shopping-cart" size={20} color="#fff" />
+          <Text style={localStyles.primaryButtonText}>Thêm Vào Giỏ</Text>
         </Pressable>
 
-        <Pressable style={localStyles.ghostButton} onPress={toggleFavorite}>
-          <Text style={localStyles.ghostButtonText}>
-            {isFavorite ? "Remove from Favorites" : "Add to Favorites"}
+        <Pressable
+          style={[
+            localStyles.favoriteActionButton,
+            liked && localStyles.favoriteActionButtonActive,
+          ]}
+          onPress={toggleFavorite}
+        >
+          <MaterialIcons
+            name={liked ? "favorite" : "favorite-outline"}
+            size={20}
+            color={liked ? "#ff4444" : "#666"}
+          />
+          <Text
+            style={[
+              localStyles.favoriteActionText,
+              liked && localStyles.favoriteActionTextActive,
+            ]}
+          >
+            {liked ? "Đã Yêu Thích" : "Yêu Thích"}
           </Text>
         </Pressable>
       </View>
@@ -128,8 +183,8 @@ export default function DetailScreen({ route, navigation }) {
 
 const localStyles = StyleSheet.create({
   container: {
-    padding: 12,
     paddingBottom: 32,
+    backgroundColor: "#f5f5f5",
   },
   center: {
     flex: 1,
@@ -137,89 +192,173 @@ const localStyles = StyleSheet.create({
     alignItems: "center",
     padding: 16,
   },
-  card: {
+
+  // Image Section
+  imageWrapper: {
+    position: "relative",
+    width: "100%",
+    aspectRatio: 1,
     backgroundColor: "#fff",
-    borderRadius: 8,
-    padding: 12,
+    borderBottomLeftRadius: 16,
+    borderBottomRightRadius: 16,
+    overflow: "hidden",
+    elevation: 3,
+    shadowColor: "#000",
+    shadowOpacity: 0.08,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 4 },
+  },
+  image: {
+    width: "100%",
+    height: "100%",
+    resizeMode: "cover",
+  },
+  favoriteButton: {
+    position: "absolute",
+    top: 16,
+    right: 16,
+    backgroundColor: "rgba(0, 0, 0, 0.35)",
+    borderRadius: 50,
+    padding: 10,
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  discountBadge: {
+    position: "absolute",
+    top: 16,
+    left: 16,
+    backgroundColor: "#F07818",
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 20,
+    elevation: 4,
+    shadowColor: "#F07818",
+    shadowOpacity: 0.4,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 4 },
+  },
+  discountText: {
+    color: "#fff",
+    fontWeight: "700",
+    fontSize: 14,
+  },
+
+  // Info Card
+  infoCard: {
+    backgroundColor: "#fff",
+    marginHorizontal: 12,
+    marginTop: -8,
+    borderRadius: 16,
+    padding: 16,
+    elevation: 2,
     shadowColor: "#000",
     shadowOpacity: 0.05,
     shadowRadius: 6,
     shadowOffset: { width: 0, height: 2 },
-    elevation: 2,
-  },
-  image: {
-    width: "100%",
-    height: 220,
-    borderRadius: 8,
-    marginBottom: 8,
-  },
-  favoriteButton: {
-    position: "absolute",
-    top: 12,
-    right: 12,
-    backgroundColor: "#ffffffcc",
-    padding: 6,
-    borderRadius: 20,
-  },
-  info: {
-    marginTop: 6,
+    zIndex: 1,
   },
   title: {
-    fontSize: 18,
+    fontSize: 20,
     fontWeight: "700",
     color: "#111",
-  },
-  price: {
-    marginTop: 6,
-    fontSize: 16,
-    color: "#111",
-    fontWeight: "600",
+    marginBottom: 4,
   },
   brand: {
-    marginTop: 4,
-    color: "#666",
+    fontSize: 14,
+    color: "#999",
+    fontWeight: "500",
   },
-  dealBadge: {
-    marginTop: 8,
-    alignSelf: "flex-start",
-    backgroundColor: "#F07818",
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 4,
+
+  // Price Section
+  priceSection: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    marginBottom: 16,
   },
-  dealText: {
-    color: "#fff",
+  price: {
+    fontSize: 28,
     fontWeight: "700",
+    color: "#007AFF",
   },
+  saveBadge: {
+    backgroundColor: "#FFF3E0",
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 6,
+  },
+  saveText: {
+    color: "#F07818",
+    fontWeight: "600",
+    fontSize: 12,
+  },
+
+  // Divider
+  divider: {
+    height: 1,
+    backgroundColor: "#e0e0e0",
+    marginBottom: 16,
+  },
+
   sectionTitle: {
     fontSize: 16,
     fontWeight: "700",
+    color: "#111",
     marginBottom: 8,
   },
   description: {
-    color: "#333",
-    lineHeight: 20,
+    color: "#555",
+    lineHeight: 22,
+    fontSize: 14,
+  },
+
+  // Action Section
+  actionSection: {
+    paddingHorizontal: 12,
+    paddingVertical: 16,
+    gap: 12,
+    marginTop: 8,
   },
   primaryButton: {
     backgroundColor: "#007AFF",
-    paddingVertical: 12,
-    borderRadius: 8,
+    paddingVertical: 14,
+    borderRadius: 12,
     alignItems: "center",
-    marginBottom: 12,
+    justifyContent: "center",
+    flexDirection: "row",
+    gap: 8,
+    elevation: 2,
+    shadowColor: "#007AFF",
+    shadowOpacity: 0.3,
+    shadowRadius: 6,
+    shadowOffset: { width: 0, height: 3 },
   },
   primaryButtonText: {
     color: "#fff",
     fontWeight: "700",
+    fontSize: 16,
   },
-  ghostButton: {
-    borderWidth: 1,
-    borderColor: "#007AFF",
+  favoriteActionButton: {
+    borderWidth: 2,
+    borderColor: "#ddd",
     paddingVertical: 12,
-    borderRadius: 8,
+    borderRadius: 12,
     alignItems: "center",
+    justifyContent: "center",
+    flexDirection: "row",
+    gap: 8,
+    backgroundColor: "#fff",
   },
-  ghostButtonText: {
-    color: "#007AFF",
+  favoriteActionButtonActive: {
+    borderColor: "#ff4444",
+    backgroundColor: "#ffe0e0",
+  },
+  favoriteActionText: {
+    color: "#666",
     fontWeight: "600",
+    fontSize: 14,
+  },
+  favoriteActionTextActive: {
+    color: "#ff4444",
   },
 });
