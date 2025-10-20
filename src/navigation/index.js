@@ -6,6 +6,7 @@ import { MaterialIcons } from "@expo/vector-icons";
 import HomeScreen from "../screens/HomeScreen";
 import DetailScreen from "../screens/DetailScreen";
 import FavoritesScreen from "../screens/FavoritesScreen";
+import ChatbotScreen from "../screens/ChatbotScreen";
 
 // --- Create navigators ---
 const Tab = createBottomTabNavigator();
@@ -47,6 +48,24 @@ function FavoritesStack() {
   );
 }
 
+// --- Chatbot stack with Chatbot -> Detail flow ---
+function ChatbotStack() {
+  return (
+    <Stack.Navigator>
+      <Stack.Screen
+        name="ChatbotMain"
+        component={ChatbotScreen}
+        options={{ title: "AI Assistant" }}
+      />
+      <Stack.Screen
+        name="Detail"
+        component={DetailScreen}
+        options={{ title: "Detail" }}
+      />
+    </Stack.Navigator>
+  );
+}
+
 // --- Root tab navigator ---
 export default function RootNavigator() {
   return (
@@ -75,6 +94,18 @@ export default function RootNavigator() {
           title: "Favorites",
           tabBarIcon: ({ color, size }) => (
             <MaterialIcons name="favorite" size={size} color={color} />
+          ),
+        }}
+      />
+
+      <Tab.Screen
+        name="Chatbot"
+        component={ChatbotStack}
+        options={{
+          headerShown: false,
+          title: "AI Chat",
+          tabBarIcon: ({ color, size }) => (
+            <MaterialIcons name="smart-toy" size={size} color={color} />
           ),
         }}
       />
