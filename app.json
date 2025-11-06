@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "art-tools-fav",
+    "name": "Hoang Hong Quan - SE173369",
     "slug": "art-tools-fav",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -16,6 +16,8 @@
       "supportsTablet": true
     },
     "android": {
+      "package": "com.hoanghongquan.arttoolsfav",
+      "versionCode": 1,
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#ffffff"
@@ -24,6 +26,12 @@
     },
     "web": {
       "favicon": "./assets/favicon.png"
+    },
+    "plugins": ["expo-sqlite"],
+    "extra": {
+      "eas": {
+        "projectId": "47b1710e-820a-48d8-b8cc-1fd3f402c660"
+      }
     }
   }
 }

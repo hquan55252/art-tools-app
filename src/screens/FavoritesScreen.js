@@ -1,6 +1,6 @@
 import { useState, useMemo } from "react";
 import { useFocusEffect } from "@react-navigation/native";
-import { useCallback } from "react";
+import { useCallback, useEffect } from "react";
 import {
   View,
   Text,
@@ -14,6 +14,8 @@ import {
 import { MaterialIcons } from "@expo/vector-icons";
 import { useDebounce } from "../hooks/useDebounce";
 import ProductCard from "../components/ProductCard";
+import ChipBar from "../components/ChipBar";
+import SortButton from "../components/SortButton";
 import { useFavorites } from "../context/FavoritesContext";
 import Toast from "react-native-toast-message";
 
@@ -28,6 +30,8 @@ export default function FavoritesScreen({ navigation }) {
   const [selectionMode, setSelectionMode] = useState(false);
   const [selectedIds, setSelectedIds] = useState(new Set());
   const [searchText, setSearchText] = useState("");
+  const [brand, setBrand] = useState("All");
+  const [sortOrder, setSortOrder] = useState("default"); // "default", "price-asc", "price-desc"
 
   // Debounce search text - chỉ update sau 300ms không gõ
   const debouncedSearchText = useDebounce(searchText, 300);
@@ -41,14 +45,73 @@ export default function FavoritesScreen({ navigation }) {
     }, [])
   );
 
-  // Lọc sản phẩm theo search text
+  // Derive brands từ favoriteItems (tương tự HomeScreen)
+  const derivedBrands = useMemo(() => {
+    // 1) lấy brand, loại null/rỗng, chuẩn hoá thường
+    const lower = favoriteItems
+      .map((x) => x?.brand?.trim())
+      .filter(Boolean)
+      .map((b) => b.toLowerCase());
+
+    // 2) bỏ trùng bằng Set
+    const uniq = Array.from(new Set(lower));
+
+    // 3) viết hoa lại đẹp mắt (Arteza, Edding, ...)
+    const pretty = uniq.map((s) => s.replace(/\b\w/g, (c) => c.toUpperCase()));
+
+    // 4) sắp xếp A→Z và thêm "All" ở đầu
+    pretty.sort();
+    return ["All", ...pretty];
+  }, [favoriteItems]);
+
+  // Lọc sản phẩm theo brand VÀ search text
   const filteredFavorites = useMemo(() => {
-    if (!debouncedSearchText.trim()) return favoriteItems;
-    const searchLower = debouncedSearchText.trim().toLowerCase();
-    return favoriteItems.filter((item) =>
-      item?.artName?.toLowerCase().includes(searchLower)
-    );
-  }, [favoriteItems, debouncedSearchText]);
+    let result = favoriteItems;
+
+    // Lọc theo brand
+    if (brand !== "All") {
+      const cur = brand.toLowerCase();
+      result = result.filter(
+        (item) => item?.brand?.trim()?.toLowerCase() === cur
+      );
+    }
+
+    // Lọc theo search text
+    if (debouncedSearchText.trim()) {
+      const searchLower = debouncedSearchText.trim().toLowerCase();
+      result = result.filter((item) =>
+        item?.artName?.toLowerCase().includes(searchLower)
+      );
+    }
+
+    // Sắp xếp theo giá
+    if (sortOrder === "price-asc") {
+      result = [...result].sort((a, b) => {
+        const priceA =
+          a.limitedTimeDeal > 0 ? a.price * (1 - a.limitedTimeDeal) : a.price;
+        const priceB =
+          b.limitedTimeDeal > 0 ? b.price * (1 - b.limitedTimeDeal) : b.price;
+        return priceA - priceB;
+      });
+    } else if (sortOrder === "price-desc") {
+      result = [...result].sort((a, b) => {
+        const priceA =
+          a.limitedTimeDeal > 0 ? a.price * (1 - a.limitedTimeDeal) : a.price;
+        const priceB =
+          b.limitedTimeDeal > 0 ? b.price * (1 - b.limitedTimeDeal) : b.price;
+        return priceB - priceA;
+      });
+    }
+
+    return result;
+  }, [favoriteItems, brand, debouncedSearchText, sortOrder]);
+
+  // Reset brand filter nếu không tồn tại trong derivedBrands
+  useEffect(() => {
+    if (!derivedBrands.includes(brand)) {
+      setBrand("All");
+    }
+  }, [derivedBrands, brand]);
 
   const toggleSelect = (id) => {
     setSelectedIds((prev) => {
@@ -177,6 +240,16 @@ export default function FavoritesScreen({ navigation }) {
                   />
                 )}
               </View>
+              {/* Brand Filter Chips */}
+              <ChipBar
+                brands={derivedBrands}
+                selected={brand}
+                onSelect={setBrand}
+              />
+              {/* Sort Button */}
+              <View style={styles.sortContainer}>
+                <SortButton sortOrder={sortOrder} onSort={setSortOrder} />
+              </View>
               {/* Header Info */}
               <View style={styles.listHeader}>
                 <Text style={styles.headerTitle}>Danh sách yêu thích</Text>
@@ -303,6 +376,12 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: "#333",
     paddingVertical: 4,
+  },
+  sortContainer: {
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    flexDirection: "row",
+    justifyContent: "flex-end",
   },
   listHeader: {
     paddingHorizontal: 12,

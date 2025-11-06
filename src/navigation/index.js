@@ -1,6 +1,7 @@
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import { MaterialIcons } from "@expo/vector-icons";
+import { CommonActions } from "@react-navigation/native";
 
 // Screens
 import HomeScreen from "../screens/HomeScreen";
@@ -18,7 +19,7 @@ function HomeStack() {
       <Stack.Screen
         name="Home"
         component={HomeScreen}
-        // options={{ title: "Home" }}
+        options={{ title: "Hoang Hong Quan - SE173369" }}
       />
       <Stack.Screen
         name="Detail"
@@ -36,7 +37,7 @@ function FavoritesStack() {
       <Stack.Screen
         name="FavoritesList"
         component={FavoritesScreen}
-        options={{ title: "Favorites" }}
+        options={{ title: "Hoang Hong Quan - SE173369" }}
       />
       <Stack.Screen
         name="Detail"
@@ -59,6 +60,15 @@ export default function RootNavigator() {
       <Tab.Screen
         name="HomeTab"
         component={HomeStack}
+        listeners={({ navigation, route }) => ({
+          tabPress: (e) => {
+            // Reset về Home screen khi tap vào Home tab
+            if (route.state && route.state.index > 0) {
+              e.preventDefault();
+              navigation.navigate("HomeTab", { screen: "Home" });
+            }
+          },
+        })}
         options={{
           title: "Home",
           tabBarIcon: ({ color, size }) => (
@@ -70,6 +80,15 @@ export default function RootNavigator() {
       <Tab.Screen
         name="Favorites"
         component={FavoritesStack}
+        listeners={({ navigation, route }) => ({
+          tabPress: (e) => {
+            // Reset về FavoritesList screen khi tap vào Favorites tab
+            if (route.state && route.state.index > 0) {
+              e.preventDefault();
+              navigation.navigate("Favorites", { screen: "FavoritesList" });
+            }
+          },
+        })}
         options={{
           headerShown: false,
           title: "Favorites",

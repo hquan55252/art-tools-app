@@ -15,6 +15,7 @@ import { getArtTools } from "../api/api";
 import { useFavorites } from "../context/FavoritesContext";
 import Toast from "react-native-toast-message";
 import FeedbackSection from "../components/FeedbackSection";
+import { getArtToolById } from "../services/database";
 
 export default function DetailScreen({ route, navigation }) {
   const { artTool: initialArtTool, id } = route.params || {};
@@ -30,21 +31,32 @@ export default function DetailScreen({ route, navigation }) {
       : artTool?.price;
 
   useEffect(() => {
-    // If only id was provided, fetch item list and find the item
+    // If only id was provided, fetch item from database or API
     if (!artTool && id) {
       let mounted = true;
       (async () => {
         try {
-          const items = await getArtTools();
-          if (!mounted) return;
-          const found = items.find((x) => String(x.id) === String(id));
-          if (found) setArtTool(found);
-          else Alert.alert("Not found", "Item not found");
+          // Thử load từ database trước
+          let found = await getArtToolById(id);
+
+          if (found && mounted) {
+            setArtTool(found);
+            setLoading(false);
+          } else {
+            // Không có trong database, fetch từ API
+            const items = await getArtTools();
+            if (!mounted) return;
+            found = items.find((x) => String(x.id) === String(id));
+            if (found) setArtTool(found);
+            else Alert.alert("Not found", "Item not found");
+            setLoading(false);
+          }
         } catch (err) {
           console.error("Failed to load item:", err);
-          Alert.alert("Error", "Không tải được chi tiết sản phẩm");
-        } finally {
-          if (mounted) setLoading(false);
+          if (mounted) {
+            Alert.alert("Error", "Không tải được chi tiết sản phẩm");
+            setLoading(false);
+          }
         }
       })();
       return () => (mounted = false);
