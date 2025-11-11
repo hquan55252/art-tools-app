@@ -1,7 +1,10 @@
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import { MaterialIcons } from "@expo/vector-icons";
-import { CommonActions } from "@react-navigation/native";
+import {
+  CommonActions,
+  getFocusedRouteNameFromRoute,
+} from "@react-navigation/native";
 
 // Screens
 import HomeScreen from "../screens/HomeScreen";
@@ -24,7 +27,18 @@ function HomeStack() {
       <Stack.Screen
         name="Detail"
         component={DetailScreen}
-        options={{ title: "Detail" }}
+        options={({ navigation }) => ({
+          title: "Chi tiết sản phẩm",
+          headerLeft: () => (
+            <MaterialIcons
+              name="arrow-back"
+              size={24}
+              color="#000"
+              onPress={() => navigation.goBack()}
+              style={{ marginLeft: 12 }}
+            />
+          ),
+        })}
       />
     </Stack.Navigator>
   );
@@ -42,7 +56,18 @@ function FavoritesStack() {
       <Stack.Screen
         name="Detail"
         component={DetailScreen}
-        options={{ title: "Detail" }}
+        options={({ navigation }) => ({
+          title: "Chi tiết sản phẩm",
+          headerLeft: () => (
+            <MaterialIcons
+              name="arrow-back"
+              size={24}
+              color="#000"
+              onPress={() => navigation.goBack()}
+              style={{ marginLeft: 12 }}
+            />
+          ),
+        })}
       />
     </Stack.Navigator>
   );
@@ -52,10 +77,15 @@ function FavoritesStack() {
 export default function RootNavigator() {
   return (
     <Tab.Navigator
-      screenOptions={{
+      screenOptions={({ route }) => ({
         headerShown: false,
         tabBarLabelStyle: { fontSize: 12 },
-      }}
+        // Ẩn tab bar khi ở trang Detail (lấy từ nested stack)
+        tabBarStyle: {
+          display:
+            getFocusedRouteNameFromRoute(route) === "Detail" ? "none" : "flex",
+        },
+      })}
     >
       <Tab.Screen
         name="HomeTab"

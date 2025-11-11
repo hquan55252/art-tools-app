@@ -50,30 +50,24 @@ export const saveArtTools = async (artTools) => {
     // Xóa tất cả dữ liệu cũ trước khi insert mới
     await db.execAsync("DELETE FROM art_tools");
 
-    // Insert batch data sử dụng transaction để tăng performance
-    await db.withTransactionAsync(async () => {
-      const insertStatement = await db.prepareAsync(
-        `INSERT INTO art_tools (id, artName, price, brand, image, description, limitedTimeDeal, feedbacks, updatedAt)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, strftime('%s', 'now'))`
-      );
+    // Insert data một cách an toàn
+    for (const item of artTools) {
+      const sql = `
+        INSERT INTO art_tools (id, artName, price, brand, image, description, limitedTimeDeal, feedbacks, updatedAt)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, strftime('%s', 'now'))
+      `;
 
-      try {
-        for (const item of artTools) {
-          await insertStatement.executeAsync([
-            String(item.id),
-            item.artName || "",
-            item.price || 0,
-            item.brand || "",
-            item.image || "",
-            item.description || "",
-            item.limitedTimeDeal || 0,
-            JSON.stringify(item.feedbacks || []),
-          ]);
-        }
-      } finally {
-        await insertStatement.finalizeAsync();
-      }
-    });
+      await db.runAsync(sql, [
+        String(item.id),
+        item.artName || "",
+        item.price || 0,
+        item.brand || "",
+        item.image || "",
+        item.description || "",
+        item.limitedTimeDeal || 0,
+        JSON.stringify(item.feedbacks || []),
+      ]);
+    }
 
     console.log(`✅ Saved ${artTools.length} art tools to database`);
   } catch (error) {

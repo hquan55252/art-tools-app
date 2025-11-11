@@ -36,6 +36,18 @@ export default function FavoritesScreen({ navigation }) {
   // Debounce search text - chỉ update sau 300ms không gõ
   const debouncedSearchText = useDebounce(searchText, 300);
 
+  // Auto-reset brand về "All" khi user bắt đầu search
+  useEffect(() => {
+    if (searchText.trim() !== "" && brand !== "All") {
+      setBrand("All");
+      Toast.show({
+        type: "info",
+        text1: "Tìm kiếm trong tất cả thương hiệu",
+        visibilityTime: 2000,
+      });
+    }
+  }, [searchText]);
+
   // Refresh khi screen được focus (quay lại tab Favorites)
   useFocusEffect(
     useCallback(() => {
@@ -113,6 +125,12 @@ export default function FavoritesScreen({ navigation }) {
     }
   }, [derivedBrands, brand]);
 
+  // Tính toán text động cho nút "Xóa tất cả"
+  const isFiltered = searchText.trim() !== "" || brand !== "All";
+  const clearButtonText = isFiltered
+    ? `Xóa ${filteredFavorites.length} hiển thị`
+    : "Xóa tất cả";
+
   const toggleSelect = (id) => {
     setSelectedIds((prev) => {
       const next = new Set(prev);
@@ -134,19 +152,51 @@ export default function FavoritesScreen({ navigation }) {
   };
 
   const handleClearAll = () => {
-    Alert.alert("Xóa tất cả", "Bạn có chắc muốn xóa tất cả mục yêu thích?", [
+    const itemsToDelete = filteredFavorites.length;
+    const isFiltered = searchText.trim() !== "" || brand !== "All";
+
+    const title = isFiltered ? "Xóa kết quả hiển thị" : "Xóa tất cả";
+    const message = isFiltered
+      ? `Bạn có chắc muốn xóa ${itemsToDelete} sản phẩm đang hiển thị?`
+      : `Bạn có chắc muốn xóa tất cả ${favoriteItems.length} mục yêu thích?`;
+
+    Alert.alert(title, message, [
       { text: "Hủy", style: "cancel" },
       {
         text: "Xóa",
         style: "destructive",
         onPress: () => {
-          clearFavorites();
+          if (isFiltered) {
+            // Xóa chỉ các item trong filtered results
+            const idsToRemove = new Set(
+              filteredFavorites.map((item) => item.id)
+            );
+            removeMultiFavorites(idsToRemove);
+
+            // Reset search/filter để user thấy kết quả mới
+            setSearchText("");
+            setBrand("All");
+
+            Toast.show({
+              type: "success",
+              text1: `Đã xóa ${itemsToDelete} sản phẩm`,
+              text2:
+                "Còn lại " +
+                (favoriteItems.length - itemsToDelete) +
+                " sản phẩm",
+            });
+          } else {
+            // Xóa toàn bộ favorites
+            clearFavorites();
+
+            Toast.show({
+              type: "success",
+              text1: "Đã xóa tất cả mục yêu thích",
+            });
+          }
+
           setSelectedIds(new Set());
           setSelectionMode(false);
-          Toast.show({
-            type: "success",
-            text1: "Đã xóa tất cả mục yêu thích",
-          });
         },
       },
     ]);
@@ -190,13 +240,14 @@ export default function FavoritesScreen({ navigation }) {
           style={[
             styles.actionButton,
             styles.clearButton,
-            favoriteItems.length === 0 && styles.disabledButton,
+            (favoriteItems.length === 0 || selectionMode) &&
+              styles.disabledButton,
           ]}
           onPress={handleClearAll}
-          disabled={favoriteItems.length === 0}
+          disabled={favoriteItems.length === 0 || selectionMode}
         >
           <MaterialIcons name="delete-sweep" size={20} color="#fff" />
-          <Text style={styles.actionButtonText}>Xóa tất cả</Text>
+          <Text style={styles.actionButtonText}>{clearButtonText}</Text>
         </TouchableOpacity>
       </View>
 

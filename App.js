@@ -2,6 +2,8 @@ import { PaperProvider } from "react-native-paper";
 import { NavigationContainer } from "@react-navigation/native";
 import RootNavigator from "./src/navigation";
 import { FavoritesProvider } from "./src/context/FavoritesContext";
+import { NetworkStatusProvider } from "./src/context/NetworkStatusContext";
+import NetworkStatusBadge from "./src/components/NetworkStatusBadge";
 import Toast from "react-native-toast-message";
 import { useEffect, useState } from "react";
 import { View, ActivityIndicator, Text } from "react-native";
@@ -38,12 +40,16 @@ export default function App() {
 
   return (
     <PaperProvider>
-      <FavoritesProvider>
-        <NavigationContainer>
-          <RootNavigator />
-        </NavigationContainer>
-        <Toast />
-      </FavoritesProvider>
+      <NetworkStatusProvider>
+        <FavoritesProvider>
+          <NavigationContainer>
+            <RootNavigator />
+          </NavigationContainer>
+          {/* Global Network Status Badge */}
+          <NetworkStatusBadge />
+          <Toast />
+        </FavoritesProvider>
+      </NetworkStatusProvider>
     </PaperProvider>
   );
 }

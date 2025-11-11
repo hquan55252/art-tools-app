@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, useRef } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useFocusEffect } from "@react-navigation/native";
 import { useCallback } from "react";
 import { getArtTools } from "../api/api";
@@ -21,7 +21,6 @@ import {
   saveArtTools,
   hasCachedData,
 } from "../services/database";
-import NetInfo from "@react-native-community/netinfo";
 
 export default function HomeScreen({ navigation }) {
   const [data, setData] = useState([]);
@@ -30,63 +29,10 @@ export default function HomeScreen({ navigation }) {
   const [brand, setBrand] = useState("All");
   const [searchText, setSearchText] = useState("");
   const [dataSource, setDataSource] = useState(""); // "cache" or "api"
-  const [showBadge, setShowBadge] = useState(false); // Hiển thị badge tạm thời
   const [sortOrder, setSortOrder] = useState("default"); // "default", "price-asc", "price-desc"
-  const [isInitialLoad, setIsInitialLoad] = useState(true); // Track initial load
-  const [isConnected, setIsConnected] = useState(true);
-  const previousConnectionStatus = useRef(null); // Track previous connection status
-  const badgeTimer = useRef(null); // Reference to badge timeout
 
   // Debounce search text - chỉ update sau 300ms không gõ
   const debouncedSearchText = useDebounce(searchText, 300);
-
-  // Monitor network status changes
-  useEffect(() => {
-    const unsubscribe = NetInfo.addEventListener((state) => {
-      const hasResolvedReachability = state.isInternetReachable !== null;
-      const currentlyConnected = hasResolvedReachability
-        ? Boolean(state.isConnected && state.isInternetReachable)
-        : Boolean(state.isConnected);
-
-      setIsConnected(currentlyConnected);
-
-      if (previousConnectionStatus.current === null) {
-        // Lần đầu tiên nhận trạng thái mạng -> chỉ lưu lại, không hiển thị badge
-        previousConnectionStatus.current = currentlyConnected;
-        return;
-      }
-
-      // Nếu NetInfo chưa xác định reachability, bỏ qua để tránh false positive
-      if (!hasResolvedReachability) {
-        return;
-      }
-
-      if (
-        previousConnectionStatus.current !== currentlyConnected &&
-        !isInitialLoad
-      ) {
-        showBadgeWithTimeout();
-      }
-
-      previousConnectionStatus.current = currentlyConnected;
-    });
-
-    return () => unsubscribe();
-  }, [isInitialLoad]);
-
-  // Helper function to show badge with timeout
-  const showBadgeWithTimeout = () => {
-    // Clear previous timer if exists
-    if (badgeTimer.current) {
-      clearTimeout(badgeTimer.current);
-    }
-
-    setShowBadge(true);
-    badgeTimer.current = setTimeout(() => {
-      setShowBadge(false);
-      badgeTimer.current = null;
-    }, 3000);
-  };
 
   const filtered = useMemo(() => {
     let result = data;
@@ -194,11 +140,9 @@ export default function HomeScreen({ navigation }) {
       await saveArtTools(apiData);
       setData(apiData);
       setDataSource("api");
-      showBadgeWithTimeout(); // Hiển thị badge khi pull to refresh
     } catch (error) {
-      // API fail (offline) → set lại dataSource="cache" để hiển thị badge Offline
+      // API fail (offline) → set lại dataSource="cache"
       setDataSource("cache");
-      showBadgeWithTimeout(); // Hiển thị badge khi offline
       Alert.alert("Lỗi", "Không thể làm mới dữ liệu. Đang ở chế độ Offline.");
     } finally {
       setIsRefreshing(false);
@@ -207,29 +151,6 @@ export default function HomeScreen({ navigation }) {
 
   useEffect(() => {
     load();
-  }, []);
-
-  // Show badge on initial load and mark initial load as complete
-  useEffect(() => {
-    if (!isLoading && isInitialLoad) {
-      // Hiển thị badge khi load app lần đầu
-      showBadgeWithTimeout();
-
-      // Đánh dấu initial load hoàn tất sau khi badge hiển thị
-      const timer = setTimeout(() => {
-        setIsInitialLoad(false);
-      }, 3500);
-      return () => clearTimeout(timer);
-    }
-  }, [isLoading, isInitialLoad]);
-
-  // Cleanup badge timer on unmount
-  useEffect(() => {
-    return () => {
-      if (badgeTimer.current) {
-        clearTimeout(badgeTimer.current);
-      }
-    };
   }, []);
 
   // Force re-render khi quay lại HomeTab để hiển thị icon tim cập nhật
@@ -292,40 +213,6 @@ export default function HomeScreen({ navigation }) {
           onRefresh={handleRefresh}
           ListHeaderComponent={
             <>
-              {/* Data Source Indicator - Hiển thị tạm thời 3 giây */}
-              {showBadge && dataSource && (
-                <View
-                  style={{
-                    backgroundColor:
-                      dataSource === "cache" ? "#FFF3E0" : "#E8F5E9",
-                    paddingVertical: 6,
-                    paddingHorizontal: 12,
-                    marginHorizontal: 12,
-                    marginBottom: 8,
-                    borderRadius: 6,
-                    flexDirection: "row",
-                    alignItems: "center",
-                    gap: 6,
-                  }}
-                >
-                  <MaterialIcons
-                    name={dataSource === "cache" ? "storage" : "cloud-done"}
-                    size={16}
-                    color={dataSource === "cache" ? "#F57C00" : "#2E7D32"}
-                  />
-                  <Text
-                    style={{
-                      fontSize: 12,
-                      color: dataSource === "cache" ? "#F57C00" : "#2E7D32",
-                      fontWeight: "600",
-                    }}
-                  >
-                    {dataSource === "cache"
-                      ? "📦 Offline mode - Hiển thị từ cache"
-                      : "☁️ Online - Dữ liệu đã cập nhật"}
-                  </Text>
-                </View>
-              )}
               {/* Search Bar */}
               <View style={styles.searchContainer}>
                 <MaterialIcons
